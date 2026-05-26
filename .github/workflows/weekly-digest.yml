@@ -1,0 +1,51 @@
+name: Weekly Trend Digest
+
+on:
+  schedule:
+    - cron: '0 9 * * 1'   # 09:00 UTC every Monday
+  workflow_dispatch:       # allow manual runs
+
+jobs:
+  digest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v3
+        with:
+          enable-cache: true
+
+      - name: Set up Python
+        run: uv python install 3.12
+
+      - name: Install dependencies
+        run: uv sync --frozen
+
+      - name: Run digest
+        env:
+          # ── Digest window ─────────────────────────────────────────────────
+          LOOKBACK_DAYS: "7"
+
+          # ── Source toggles ────────────────────────────────────────────────
+          ENABLE_YOUTUBE: "true"
+          ENABLE_GDELT: "true"
+          ENABLE_GOOGLE_TRENDS: "true"
+          ENABLE_REDDIT: "false"
+
+          # ── Region ────────────────────────────────────────────────────────
+          REGION_CODE: "DACH"
+
+          # ── YouTube ───────────────────────────────────────────────────────
+          YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
+
+          # ── Reddit (only used when ENABLE_REDDIT=true) ────────────────────
+          REDDIT_CLIENT_ID: ${{ secrets.REDDIT_CLIENT_ID }}
+          REDDIT_CLIENT_SECRET: ${{ secrets.REDDIT_CLIENT_SECRET }}
+          REDDIT_USER_AGENT: ${{ secrets.REDDIT_USER_AGENT }}
+
+          # ── Anthropic + Telegram (always required) ────────────────────────
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHANNEL_ID: ${{ secrets.TELEGRAM_CHANNEL_ID }}
+        run: uv run trend-digest run
